@@ -56,7 +56,7 @@ if(!dir.exists(outdir)){
 # peak to granges
 function_peak_to_granges <- function(peak_bed){
     # read in peak sets
-    peak_bed <- read.table(peak_bed, col.names = c("chr", "start", "end"))
+    peak_bed <- read.table(peak_bed, col.names = c("chr", "start", "end"), comment.char="#")
     # convert to genomic ranges
     granges_1 <- makeGRangesFromDataFrame(peak_bed)
     return(granges_1)
