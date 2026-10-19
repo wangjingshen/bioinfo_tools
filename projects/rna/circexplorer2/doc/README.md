@@ -125,6 +125,9 @@ chimMultimapNmax 管控被 STAR 拆分后的两段嵌合片段的多重比对，
 优点：原始检出结果背景噪音低，假阳性少；
 缺点：FFPE 样本 RNA 存在降解、碱基损伤，很多片段会落入多比对区域，BSJ 检出灵敏度偏低，容易出现检出数量少甚至无结果。
 
+需要注意的是，当 chimMultimapNmax 0 时，Chimeric.out.junction 未汇报 barcode和 umi，此时需要从bam文件提取，需要增加跑 chim_add_barcode_umi.
+
+
 当 chimMultimapNmax 设为 1 时，允许嵌合片段最多 1 个多重比对位点：两段嵌合片段中，最多其中一段可以存在多比对。放宽了嵌合片段的比对唯一性限制，能保留更多 BSJ 候选 read。
 优点：提升 BSJ 检出灵敏度，适配 FFPE 降解样本；
 缺点：候选集中混入更多噪音，假阳性风险会上升。

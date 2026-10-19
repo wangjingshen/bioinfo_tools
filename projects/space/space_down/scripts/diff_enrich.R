@@ -62,7 +62,7 @@ top_genes <- all_markers %>%
     slice_max(n = n_top, order_by = avg_log2FC, with_ties = FALSE) %>%
     pull(gene)
 
-p <- DoHeatmap(object = data, features = top10_genes, group.by = "seurat_clusters", assay = "SCT", size = 3) + NoLegend()
+p <- DoHeatmap(object = data, features = top_genes, group.by = "seurat_clusters", assay = "SCT", size = 3) + NoLegend()
 ggsave(str_glue("{outdir}/heatmap_markers_{spname}.png"), p, width = 10, height = 12)
 ggsave(str_glue("{outdir}/heatmap_markers_{spname}.pdf"), p, width = 10, height = 12)
     
