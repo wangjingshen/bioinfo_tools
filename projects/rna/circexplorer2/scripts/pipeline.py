@@ -14,10 +14,10 @@ from merge_circ_annotation import merge_circ_annotation
 from build_circ_matrix import build_circ_matrix
 
 class Circexplorer2():
-    def __init__(self, celescope_dir:str, name:str, chimMultimapNmax:int, refFlat:str, reference_fa:str, match_window:int, no_fix:bool = False):
+    def __init__(self, chimeric:str, barcode:str, name:str, chimMultimapNmax:int, refFlat:str, reference_fa:str, match_window:int, no_fix:bool = False):
+        self.chimeric = chimeric
+        self.barcode = barcode
         self.name = name
-        self.celescope_chimeric = f'{celescope_dir}/01.starsolo/{self.name}_Chimeric.out.junction'
-        self.barcode = f'{celescope_dir}/outs/filtered/barcodes.tsv.gz'
         self.chimMultimapNmax = chimMultimapNmax
         self.refFlat = refFlat
         self.reference_fa = reference_fa
@@ -30,13 +30,13 @@ class Circexplorer2():
         if(self.chimMultimapNmax == 0):
             cmd1 = f'python {pipeline_root}/scripts/chim_add_barcode_umi.py --name {self.name}'
             execute_cmd(cmd1)
-
+            self.chimeric = f'circexplorer2/{self.name}/01.chimeric/{self.name}_Chimeric.out.junction'
             cmd = [
-                f'awk "NF==16" {self.celescope_chimeric} > circexplorer2/{self.name}/01.chimeric/{self.name}_valid_Chimeric.out.junction'
+                f'awk "NF==16" {self.chimeric} > circexplorer2/{self.name}/01.chimeric/{self.name}_valid_Chimeric.out.junction'
             ]
         else:
             cmd = [
-                f'tail -n +2 {self.celescope_chimeric} | awk "NF==22" > circexplorer2/{self.name}/01.chimeric/{self.name}_valid_Chimeric.out.junction'
+                f'tail -n +2 {self.chimeric} | awk "NF==22" > circexplorer2/{self.name}/01.chimeric/{self.name}_valid_Chimeric.out.junction'
             ]
         execute_cmd(cmd)
     
@@ -72,7 +72,8 @@ class Circexplorer2():
 
 def main():
     parsers = argparse.ArgumentParser()
-    parsers.add_argument('--celescope_dir', help='celescope_dir', required=True)
+    parsers.add_argument('--chimeric', help='chimeric', required=True)
+    parsers.add_argument('--barcode', help='barcode', required=True)
     parsers.add_argument('--name', help='name', required=True)
     parsers.add_argument('--chimMultimapNmax', default = 0, type =int, help='chimMultimapNmax')
     parsers.add_argument('--refFlat', help='refFlat', required=True)
@@ -81,7 +82,7 @@ def main():
     parsers.add_argument("--no_fix", action="store_true", help="CIRCexplorer2 annotate --no-fix, disable BSJ coordinate correction")
 
     args = parsers.parse_args()
-    runner = Circexplorer2(args.celescope_dir, args.name, args.chimMultimapNmax, args.refFlat, args.reference_fa, args.match_window, args.no_fix) 
+    runner = Circexplorer2(args.chimeric, args.barcode, args.name, args.chimMultimapNmax, args.refFlat, args.reference_fa, args.match_window, args.no_fix) 
     runner.run()
 
 if __name__ == '__main__':

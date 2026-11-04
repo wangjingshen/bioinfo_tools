@@ -21,13 +21,13 @@ bioinfo_root = add_root()
 from utils.utils import find_file, mkdir, logger, execute_cmd
 
 def chim_add_barcode_umi(name):
-    mkdir(f'circtools_outs/{name}/01.chimeric/')
+    mkdir(f'circexplorer2/{name}/01.chimeric/')
     input_bam = f'{name}/outs/{name}_Aligned.sortedByCoord.out.bam'
-    input_chim = f'{name}/01.starsolo/{name}_Chimeric.out.junction.raw'
+    input_chim = f'{name}/01.starsolo/{name}_Chimeric.out.junction'
     # out_chim = f'{name}/01.starsolo/{name}_Chimeric.out.junction'
-    out_matched = f'circtools_outs/{name}/01.chimeric/{name}_Chimeric.out.junction'
-    out_unmatched = f'circtools_outs/{name}/01.chimeric/{name}_Chimeric.unmatched.junction'
-    stat = f'circtools_outs/{name}/01.chimeric/{name}_Chimeric_junction.stat'
+    out_matched = f'circexplorer2/{name}/01.chimeric/{name}_Chimeric.out.junction'
+    out_unmatched = f'circexplorer2/{name}/01.chimeric/{name}_Chimeric.unmatched.junction'
+    stat = f'circexplorer2/{name}/01.chimeric/{name}_Chimeric_junction.stat'
 
     # Step1: collect all read names from chim junction file
     need_reads = set()

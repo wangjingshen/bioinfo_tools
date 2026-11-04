@@ -20,13 +20,16 @@ def add_root():
 bioinfo_root = add_root()
 from utils.utils import find_file, mkdir, logger, execute_cmd
 
-def chim_add_barcode_umi(name):
+def chim_add_barcode_umi(celescope_dir, name):
     mkdir(f'circtools/{name}/01.chimeric/')
-    input_bam = f'{name}/outs/{name}_Aligned.sortedByCoord.out.bam'
-    input_chim = f'{name}/01.starsolo/{name}_Chimeric.out.junction'
+    input_bam = f'{celescope_dir}/outs/{name}_Aligned.sortedByCoord.out.bam'
+    input_chim = f'{celescope_dir}/01.starsolo/{name}_Chimeric.out.junction'
     # out_chim = f'circtools/{name}/01.chimeric/{name}_Chimeric.out.junction'
     out_matched = f'circtools/{name}/01.chimeric/{name}_Chimeric.out.junction'
     out_unmatched = f'circtools/{name}/01.chimeric/{name}_Chimeric.unmatched.junction'
+    
+    bam_files = f'circtools/{name}/bam_files.txt'
+    samplesheet = f'circtools/{name}/samplesheet'
     stat = f'circtools/{name}/01.chimeric/{name}_Chimeric_junction.stat'
 
     # Step1: collect all read names from chim junction file
@@ -81,6 +84,10 @@ def chim_add_barcode_umi(name):
                 fout_unmatch.write(f"{line}\t{cb}\t{ub}\n")
                 unmatched += 1
 
+    with open(samplesheet, "w", encoding="utf-8") as f:
+        f.write(f"{out_matched}\n")
+
+
     # Write statistics file
     with open(stat, "w") as fstat:
         fstat.write(f"total_chim_lines\t{matched + unmatched}\n")
@@ -97,10 +104,11 @@ def chim_add_barcode_umi(name):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Add separate CB/UB columns, split matched/unmatched into independent junction files")
-    parser.add_argument("-n", "--name", required=True, help="sample name")
+    parser.add_argument("--celescope_dir", required=True, help="celescope dir")
+    parser.add_argument("--name", required=True, help="sample name")
     args = parser.parse_args()
     return args
 
 if __name__ == "__main__":
     args = parse_args()
-    chim_add_barcode_umi(args.name)
+    chim_add_barcode_umi(args.celescope_dir, args.name)

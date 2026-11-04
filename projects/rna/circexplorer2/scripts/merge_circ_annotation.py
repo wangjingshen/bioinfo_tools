@@ -36,10 +36,10 @@ def merge_circ_annotation(name, match_window):
     out_df = f'circexplorer2/{name}/04.matrix/{name}_df.tsv'
 
     stat = {
-        "total_chimeric": 0,
+        "total_chimeric_junction_reads": 0,
         "valid_circ_coord": 0,
         "match_bed": 0,
-        "anno_hit": 0,
+        "annotated_circ_locus_with_valid_cbub ": 0,
         "anno_miss": 0,
         "final_reads": 0
     }
@@ -100,7 +100,7 @@ def merge_circ_annotation(name, match_window):
             line = line.strip()
             if not line:
                 continue
-            stat["total_chimeric"] += 1
+            stat["total_chimeric_junction_reads"] += 1
             parts = line.split("\t")
             flag = int(parts[6])
             if flag < 0:
@@ -121,7 +121,7 @@ def merge_circ_annotation(name, match_window):
             if ann_info is None:
                 stat["anno_miss"] += 1
                 continue
-            stat["anno_hit"] += 1
+            stat["annotated_circ_locus_with_valid_cbub "] += 1
             gene_id = ann_info["gene_id"].strip()
             if gene_id == "" or gene_id == "None":
                 continue
