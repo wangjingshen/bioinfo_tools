@@ -1,5 +1,3 @@
-# https://satijalab.org/seurat/articles/spatial_vignette
-
 suppressWarnings(suppressMessages({
     library(Seurat)
     library(SeuratData)
@@ -26,7 +24,7 @@ color_protocol <- c("#0067AA","#FF7F00","#00A23F","#FF1F1D","#A763AC","#B45B5D",
 argv <- arg_parser('')
 argv <- add_argument(argv, "--space_input", help = "space input")
 argv <- add_argument(argv, "--sc", help = "sc anno rds")
-argv <- add_argument(argv, "--pt_size", default = 1.6, help = "pt_size, Default:1.6")
+argv <- add_argument(argv, "--pt_size", default = 1.2, help = "pt_size, Default:1.2")
 argv <- add_argument(argv, "--score_filter", default = 0, help = "score filter, Default:0")
 argv <- add_argument(argv, "--image_alpha", default = 0.5, help = "image alpha, Default:0.5")
 argv <- add_argument(argv, "--filter_cluster", help = "filter cluster in sc")
@@ -39,11 +37,10 @@ sc <- argv$sc
 pt_size <- as.numeric(argv$pt_size)
 score_filter <- as.numeric(argv$score_filter)
 image_alpha <- as.numeric(argv$image_alpha)
-filter_cluster <- unlist(str_split(argv$filter_cluster, ","))
 resolution <- argv$resolution
 name <- argv$name
 
-plot_dir <- str_glue("{name}/transfer")
+plot_dir <- str_glue("{name}/transfer/plot")
 if(!dir.exists(plot_dir)){
     dir.create(plot_dir, recursive = TRUE)
 }
@@ -51,8 +48,6 @@ if(!dir.exists(plot_dir)){
 # read space
 data_space <- Load10X_Spatial(space_input)
 # fix 10X demo data
-#print(data_space@images$slice1@coordinates[1:2,])
-#print(class(data_space@images$slice1@coordinates$imagerow))  # character -> numeric
 data_space@images$slice1@coordinates$imagerow <- as.numeric(data_space@images$slice1@coordinates$imagerow)
 data_space@images$slice1@coordinates$imagecol <- as.numeric(data_space@images$slice1@coordinates$imagecol)
 
@@ -67,6 +62,10 @@ data_space <- data_space %>%
     FindNeighbors(reduction = "pca", dims = 1:30, verbose = F) %>%
     FindClusters(resolution = resolution, verbose = FALSE)
 
+# add sample&group
+data_space$sample <- name
+data_space$group <- name
+
 # plot
 SpatialDimPlot(data_space, group.by = "seurat_clusters", cols = color_protocol, pt.size.factor = pt_size)
 ggsave(str_glue("{plot_dir}/space_seurat_clusters.png"))
@@ -77,40 +76,53 @@ data_sc <- readRDS(sc)
 if("annot_full" %in% colnames(data_sc@meta.data)){
     data_sc$cluster <- gsub(" ", "_", data_sc$annot_full)  # sgr cloud annotation
 }
-data_sc <- subset(data_sc, subset = cluster %in% setdiff(unique(data_sc$cluster), filter_cluster))
+
+# 修复：不传filter_cluster时NA报错
+if(!is.na(argv$filter_cluster)){
+    filter_cluster <- unlist(str_split(argv$filter_cluster, ","))
+    data_sc <- subset(data_sc, subset = !cluster %in% filter_cluster)
+}
 
 ## sc SCT
 data_sc <- SCTransform(data_sc, ncells = 3000, verbose = FALSE) %>%
     RunPCA(verbose = FALSE) %>%
     RunUMAP(dims = 1:30)
+
 DimPlot(data_sc, group.by = "cluster", cols = color_protocol, label = TRUE)
 ggsave(str_glue("{plot_dir}/sc_clusters.png"), height = 6, width = 10)
 ggsave(str_glue("{plot_dir}/sc_clusters.pdf"), height = 6, width = 10)
 
+# ========== 核心修复块 ==========
 anchors <- FindTransferAnchors(reference = data_sc, query = data_space, normalization.method = "SCT")
 predictions.assay <- TransferData(anchorset = anchors, refdata = data_sc$cluster, prediction.assay = TRUE, 
                                   weight.reduction = data_space[["pca"]], dims = 1:30)
-
 data_space[["predictions"]] <- predictions.assay
 
+pred_mat <- GetAssayData(predictions.assay, slot = "data")
+idx_max <- apply(pred_mat, MARGIN = 2, which.max)
+type_names <- rownames(pred_mat)
+data_space$predicted.id <- type_names[idx_max]
+data_space$prediction.score.max <- apply(pred_mat, MARGIN = 2, max)
+
+data_space$predicted.id_filtered <- ifelse(data_space$prediction.score.max > 0.5, data_space$predicted.id, "Unknown")
 DefaultAssay(data_space) <- "predictions"
 data_space$cluster <- GetTransferPredictions(data_space, assay = "predictions", slot = "data", score.filter = score_filter)
+Idents(data_space) <- data_space$cluster
+# =================================
 
-Idents(data_space) <- data_space$cluster  # "cluster"
 cell_types_highlight <- CellsByIdentities(object = data_space, idents = unique(data_space$cluster))
-SpatialDimPlot(data_space, cells.highlight = cell_types_highlight, facet.highlight = TRUE, ncol = ceiling(length(unique(data_space$cluster))/2))
+SpatialDimPlot(data_space, cells.highlight = cell_types_highlight, facet.highlight = TRUE, ncol = 4)
 per_width = 4
-ggsave(str_glue("{plot_dir}/space_cluster_split.png"), width = 4*length(unique(data_space$cluster)), height = 9)
-ggsave(str_glue("{plot_dir}/space_cluster_split.pdf"), width = 4*length(unique(data_space$cluster)), height = 9)
+ggsave(str_glue("{plot_dir}/space_cluster_split.png"), width = 15, height = 12)
+ggsave(str_glue("{plot_dir}/space_cluster_split.pdf"), width = 15, height = 12)
 
 SpatialDimPlot(data_space, group.by = "cluster", cols = color_protocol, pt.size.factor = pt_size)
 ggsave(str_glue("{plot_dir}/space_cluster.png"), width = 8, height = 6)
 ggsave(str_glue("{plot_dir}/space_cluster.pdf"), width = 8, height = 6)
 
 #
-SpatialFeaturePlot(data_space, features = unique(data_space$cluster), alpha = c(0.1, 1), image.alpha = image_alpha, ncol = ceiling(length(unique(data_space$cluster))/2))
-ggsave(str_glue("{plot_dir}/space_predictions_score.png"), width = 4*length(unique(data_space$cluster)), height = 9)
-ggsave(str_glue("{plot_dir}/space_predictions_score.pdf"), width = 4*length(unique(data_space$cluster)), height = 9)
+SpatialFeaturePlot(data_space, features = unique(data_space$cluster), alpha = c(0.1, 1), image.alpha = image_alpha, ncol = 4)
+ggsave(str_glue("{plot_dir}/space_predictions_score.png"), width = 15, height = 12)
+ggsave(str_glue("{plot_dir}/space_predictions_score.pdf"), width = 15, height = 12)
 
-
-saveRDS(data_space, str_glue("{name}/data_space.rds"))
+saveRDS(data_space, str_glue("{name}/transfer/data_space.rds"))

@@ -272,6 +272,11 @@ levels(sprds) <- ct_level
 
 saveRDS(sprds,paste0(outdir,'/',prefix,".spatial.rds"))
 
+df <- sprds@meta.data
+df$barcode <- colnames(sprds)
+write.table(df, paste0(outdir,'/',prefix,"_meta.tsv"), sep = "\t", quote = F, row.names = F)
+
+
 p <- SpatialDimPlot(sprds, group.by = "spot_class")
 ggsave(paste0(outdir,'/',prefix,'_spot_class.pdf'))
 ggsave(paste0(outdir,'/',prefix,'_spot_class.png'))

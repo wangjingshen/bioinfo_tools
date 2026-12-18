@@ -33,19 +33,31 @@ env
 # 忽略文件夹
 tmp*
 run
-input/
-data_local/
-code/
-result*/
-*outdir/
-*output/
-bak/
-.ipynb_checkpoints/
-space_input/
-Mint_FFPE_96_96_1119/
-PXL_NJU_ST_Lib/
-Mus_Kidney
+input
+data_local
+code
+result*
+*outdir
+*output
+OUTPUT
+bak
+space_input
+.ipynb_checkpoints
+test1
+test2
+test3
 
 
 # ignore soft
 malva
+CellularAI
+
+# ignore model
+cellgemma-e4b
+
+
+# 忽略测试样本
+Mint_FFPE_96_96_1119
+PXL_NJU_ST_Lib
+Mus_Kidney
+ST_D4promo_G7P_1

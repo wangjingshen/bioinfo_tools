@@ -25,7 +25,7 @@ from utils.utils import find_file, mkdir, logger, execute_cmd, make_space_input
 
 
 class SpaceAnno():
-    def __init__(self, space_dir:str, sc:str, score_filter:float, image_alpha:float, resolution:float, name:str):
+    def __init__(self, space_dir:str, sc:str, score_filter:float, image_alpha:float, resolution:float, name:str, step:str):
         self.space_dir = space_dir
         self.spatial = Path(f'{space_dir}/outs/spatial')
         self.filter_h5 = Path(f'{space_dir}/outs/filtered_feature_bc_matrix.h5')
@@ -34,12 +34,13 @@ class SpaceAnno():
         self.image_alpha = image_alpha
         self.resolution = resolution
         self.name = name
+        self.step = step.strip().split(',')
 
 
-    def mkdir_seurat_input(self) -> None:
+    def get_space_input(self) -> None:
         self.space_input = make_space_input(self.space_dir, self.name)
 
-    def run_transfer_anno(self) -> None:
+    def transfer_anno(self) -> None:
         cmd = (f'Rscript {pipeline_root}/scripts/space_anno.R '
               f'--space_input {self.space_input}  '
               f'--sc {self.sc} '
@@ -49,7 +50,7 @@ class SpaceAnno():
               f'--name {self.name} ')
         execute_cmd(cmd)
 
-    def run_rctd_anno(self) -> None:
+    def rctd_anno(self) -> None:
         mkdir(f"{self.name}/rctd")
         cmd1 = (f'/SGRNJ/Public/Software/conda_env/Seuratv5/bin/Rscript {pipeline_root}/scripts/Seurat_cluster_standard.R '
               f'--h5 {self.filter_h5} '
@@ -67,16 +68,20 @@ class SpaceAnno():
         execute_cmd(cmd1)
         execute_cmd(cmd2)
 
-    def mkdir_res(self) -> None:
-        cmd = [
-            
-        ]
+    def clean_dirs(self) -> None:
+        cmd = (f'Rscript {pipeline_root}/scripts/rctd_fix.R '
+            f'--data_space {self.name}/transfer/data_space.rds '
+            f'--rctd_meta {self.name}/rctd/{self.name}_meta.tsv '
+            f'--name {self.name} ')
         execute_cmd(cmd)
 
+        execute_cmd(f'rm -rf {self.name}/rctd_rds/  {self.name}/space_input/')
+
     def run(self) -> None:
-        self.mkdir_seurat_input()
-        self.run_transfer_anno()
-        self.run_rctd_anno()
+        step_order = ['get_space_input','transfer_anno','rctd_anno','clean_dirs']
+        for step in step_order:
+            if step in self.step:
+                getattr(self, step)()
 
 def main():
     parsers = argparse.ArgumentParser()
@@ -86,9 +91,11 @@ def main():
     parsers.add_argument('--image_alpha', help='image_alpha', default=0.5)
     parsers.add_argument('--resolution', help='resolution', default=0.3)
     parsers.add_argument('--name', help='name', required=True)
+    parsers.add_argument('--step', default='get_space_input,transfer_anno,rctd_anno,clean_dirs', help='comma-separated step')
+
 
     args = parsers.parse_args()
-    runner = SpaceAnno(args.space_dir, args.sc, args.score_filter, args.image_alpha, args.resolution, args.name) 
+    runner = SpaceAnno(args.space_dir, args.sc, args.score_filter, args.image_alpha, args.resolution, args.name, args.step) 
     runner.run()
 
 if __name__ == '__main__':

@@ -13,7 +13,6 @@ pipeline_root = Path(__file__).resolve().parents[1]
 
 from chim_add_barcode_umi import chim_add_barcode_umi
 from extract_reads_by_readsname import extract_reads_by_readsname
-from prep_circtools import prep_circtools
 from circ_add_barcode_umi import circ_add_barcode_umi
 
 
@@ -34,15 +33,8 @@ class Circtools():
         mkdir(f'{self.outs}/01.chimeric/')
         chim_add_barcode_umi(self.celescope_dir, self.name)
         extract_reads_by_readsname(self.celescope_dir, self.name)
-        
-        #cmd1 = (f'samtools sort -o '
-        #       f'{self.outs}/01.chimeric/{self.name}_Chimeric.out.bam '
-        #       f'{self.outs}/01.chimeric/{self.name}_Chimeric_unsorted.bam ')
-        #cmd2 = f'samtools index {self.outs}/01.chimeric/{self.name}_Chimeric.out.bam'
-        #execute_cmd(cmd1)
-        #execute_cmd(cmd2)
-    
-        #prep_circtools(self.starsolo, self.outs, self.name)
+        cmd = f'cp {self.starsolo}/{self.name}_SJ.out.tab  {self.outdir}/01.chimeric/'
+
 
     def circtools_detect(self) -> None:
         cmd = (f'circtools detect @circtools/{self.name}/samplesheet '
